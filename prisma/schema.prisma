@@ -1,0 +1,65 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  // Esta URL apunta a nuestra base de datos en Docker
+  url      = env("DATABASE_URL")
+}
+
+// Modelo para nuestras Tareas (Tasks)
+model User {
+  id          String   @id @default(uuid()) @map("_id")
+  email       String   @unique 
+  telephone   String? // El '?' lo hace opcional
+  firstName   String  
+  lastName    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  password    String
+
+  memberships OrganizationMembership[]
+  type      UserType @default(USER) // Roles del usuario, por defecto es USER
+}
+
+model Organization {
+  id          String   @id @default(uuid()) @map("_id")
+  name        String   @unique
+  createdAt   DateTime @default(now())
+
+  memberships OrganizationMembership[] // Relación con los miembros de la organización
+}
+
+model OrganizationMembership {
+  id          String   @id @default(uuid()) @map("_id")
+  organizationId String 
+  userId      String 
+  role        OrganizationMemberRole @default(MEMBER) // Rol del miembro en la organización, por defecto es REGULAR
+  createdAt   DateTime @default(now())
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade) 
+  
+  @@unique([organizationId, userId]) // Asegura que un usuario no pueda ser miembro de la misma organización más de una vez
+}
+
+model Task {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  title       String   @unique 
+  description String? // El '?' lo hace opcional
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+enum OrganizationMemberRole {
+  MANAGER
+  MEMBER
+}
+
+enum UserType {
+  ADMIN
+  USER
+}
